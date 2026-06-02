@@ -1,0 +1,4 @@
+ultralytics
+shapely
+pydantic
+google-generativeai

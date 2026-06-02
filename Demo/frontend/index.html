@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Apex Retail - Store Intelligence</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --panel-bg: rgba(25, 27, 36, 0.4);
+            --border-color: rgba(69, 250, 220, 0.2);
+            --glow-color: rgba(69, 250, 220, 0.5);
+            --accent-cyan: #45fadc;
+            --accent-pink: #ff2a7a;
+            --text-main: #ffffff;
+            --text-muted: #8b92a5;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(69, 250, 220, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(255, 42, 122, 0.08), transparent 25%);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-weight: 800;
+            font-size: 2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-pink));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            color: var(--accent-pink);
+            text-shadow: 0 0 10px var(--accent-pink);
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            background-color: var(--accent-pink);
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 42, 122, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(255, 42, 122, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(255, 42, 122, 0); }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .panel:hover {
+            box-shadow: 0 0 20px var(--glow-color);
+            border-color: var(--accent-cyan);
+        }
+
+        .panel h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem;
+        }
+
+        .metric-card {
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 3rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            margin-bottom: 0.5rem;
+            text-shadow: 0 0 15px rgba(69, 250, 220, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .metric-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .funnel-container {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .funnel-stage {
+            background: rgba(255,255,255,0.03);
+            border-left: 4px solid var(--accent-pink);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s ease;
+        }
+
+        .funnel-label { font-weight: 600; font-size: 1.1rem; }
+        .funnel-value { font-weight: 800; font-size: 1.5rem; color: var(--accent-pink); }
+        .drop-off { font-size: 0.8rem; color: var(--text-muted); text-align: right; }
+
+        .anomalies-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .anomaly-card {
+            background: rgba(255, 42, 122, 0.1);
+            border-left: 4px solid var(--accent-pink);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .anomaly-card.info {
+            background: rgba(69, 250, 220, 0.1);
+            border-left-color: var(--accent-cyan);
+        }
+
+        .anomaly-title { font-weight: 800; margin-bottom: 0.5rem; }
+        .anomaly-msg { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+        .anomaly-action { font-size: 0.8rem; background: rgba(0,0,0,0.5); padding: 0.5rem; border-radius: 4px; color: var(--accent-cyan); }
+
+        @keyframes slideIn {
+            from { transform: translateX(20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .no-anomalies {
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        table {
+            width: 100%;
+            text-align: left;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        th {
+            padding: 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        
+        td {
+            padding: 0.8rem 0.5rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Apex Retail Intelligence</h1>
+        <div class="live-indicator">
+            <div class="dot"></div>
+            LIVE STREAM
+        </div>
+    </header>
+
+    <div class="grid">
+        <div class="main-content">
+            <div class="panel">
+                <h2>Real-Time Store Metrics (STORE_BLR_002)</h2>
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="val-visitors">0</div>
+                        <div class="metric-label">Unique Visitors</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="val-conversion">0.0%</div>
+                        <div class="metric-label">Conversion Rate</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="val-queue">0</div>
+                        <div class="metric-label">Queue Depth</div>
+                    </div>
+                </div>
+
+                <div class="funnel-container">
+                    <h2 style="margin-top:2rem; border-bottom:none;">Live Conversion Funnel</h2>
+                    <div class="funnel-stage" id="stage-entry">
+                        <span class="funnel-label">Store Entry</span>
+                        <div style="text-align: right;">
+                            <span class="funnel-value" id="funnel-entry">0</span>
+                        </div>
+                    </div>
+                    <div class="funnel-stage" id="stage-zone">
+                        <span class="funnel-label">Zone Visit</span>
+                        <div style="text-align: right;">
+                            <span class="funnel-value" id="funnel-zone">0</span>
+                            <div class="drop-off" id="drop-entry-zone">Drop-off: 0.0%</div>
+                        </div>
+                    </div>
+                    <div class="funnel-stage" id="stage-billing">
+                        <span class="funnel-label">Billing Queue</span>
+                        <div style="text-align: right;">
+                            <span class="funnel-value" id="funnel-billing">0</span>
+                            <div class="drop-off" id="drop-zone-billing">Drop-off: 0.0%</div>
+                        </div>
+                    </div>
+                    <div class="funnel-stage" id="stage-purchase">
+                        <span class="funnel-label">Purchased</span>
+                        <div style="text-align: right;">
+                            <span class="funnel-value" id="funnel-purchase">0</span>
+                            <div class="drop-off" id="drop-billing-purchase">Drop-off: 0.0%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top: 2rem;">
+                <h2>Zone Attention Heatmap</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Zone</th>
+                            <th>Visits</th>
+                            <th>Avg Dwell (s)</th>
+                            <th style="width: 40%;">Attention Intensity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="heatmap-list">
+                        <tr><td colspan="4" class="no-anomalies">No data available yet...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <div class="panel" style="margin-bottom: 2rem;">
+                <h2>System Health</h2>
+                <div id="health-status" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; background: rgba(255,255,255,0.03); border-radius: 8px;">
+                    <div class="dot" style="animation: none;" id="health-dot"></div>
+                    <div>
+                        <div style="font-weight: 800; font-size: 1.2rem;" id="health-text">Checking...</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);" id="health-lag">Lag: 0s</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Active Anomalies</h2>
+                <div class="anomalies-list" id="anomalies-list">
+                    <div class="no-anomalies">No active anomalies detected.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:8000";
+        const STORE_ID = "STORE_BLR_002";
+
+        async function fetchMetrics() {
+            try {
+                const res = await fetch(`${API_BASE}/stores/${STORE_ID}/metrics`);
+                const data = await res.json();
+                
+                document.getElementById('val-visitors').innerText = data.unique_visitors || 0;
+                document.getElementById('val-conversion').innerText = ((data.conversion_rate || 0) * 100).toFixed(1) + "%";
+                document.getElementById('val-queue').innerText = data.queue_depth || 0;
+            } catch (e) {
+                console.error("Error fetching metrics", e);
+            }
+        }
+
+        async function fetchFunnel() {
+            try {
+                const res = await fetch(`${API_BASE}/stores/${STORE_ID}/funnel`);
+                const data = await res.json();
+                
+                document.getElementById('funnel-entry').innerText = data.entered || 0;
+                document.getElementById('funnel-zone').innerText = data.zone_visited || 0;
+                document.getElementById('funnel-billing').innerText = data.billing_queue || 0;
+                document.getElementById('funnel-purchase').innerText = data.purchased || 0;
+
+                const drop1 = data.drop_off_percentages?.entry_to_zone || 0;
+                const drop2 = data.drop_off_percentages?.zone_to_billing || 0;
+                const drop3 = data.drop_off_percentages?.billing_to_purchase || 0;
+
+                document.getElementById('drop-entry-zone').innerText = `Drop-off: ${drop1.toFixed(1)}%`;
+                document.getElementById('drop-zone-billing').innerText = `Drop-off: ${drop2.toFixed(1)}%`;
+                document.getElementById('drop-billing-purchase').innerText = `Drop-off: ${drop3.toFixed(1)}%`;
+            } catch (e) {
+                console.error("Error fetching funnel", e);
+            }
+        }
+
+        async function fetchHeatmap() {
+            try {
+                const res = await fetch(`${API_BASE}/stores/${STORE_ID}/heatmap`);
+                const data = await res.json();
+                
+                const list = document.getElementById('heatmap-list');
+                if (!data.heatmap || data.heatmap.length === 0) {
+                    list.innerHTML = '<tr><td colspan="4" class="no-anomalies">No data available yet...</td></tr>';
+                    return;
+                }
+                
+                let html = '';
+                data.heatmap.forEach(item => {
+                    const dwellSec = (item.avg_dwell / 1000).toFixed(1);
+                    const color = `rgba(69, 250, 220, ${Math.max(0.2, item.normalized_score / 100)})`;
+                    html += `
+                        <tr>
+                            <td style="font-weight: 600;">${item.zone_id}</td>
+                            <td>${item.visit_frequency}</td>
+                            <td>${dwellSec}s</td>
+                            <td>
+                                <div style="width: 100%; background: rgba(255,255,255,0.1); border-radius: 4px; height: 8px;">
+                                    <div style="width: ${item.normalized_score}%; background: ${color}; height: 100%; border-radius: 4px; box-shadow: 0 0 10px ${color}"></div>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                });
+                list.innerHTML = html;
+            } catch (e) {
+                console.error("Error fetching heatmap", e);
+            }
+        }
+
+        async function fetchHealth() {
+            try {
+                const res = await fetch(`${API_BASE}/health`);
+                const data = await res.json();
+                
+                const dot = document.getElementById('health-dot');
+                const text = document.getElementById('health-text');
+                const lag = document.getElementById('health-lag');
+
+                const storeHealth = data.stores[STORE_ID] || {};
+                const status = storeHealth.status || "UNKNOWN";
+                
+                if (status === "OK") {
+                    dot.style.backgroundColor = "var(--accent-cyan)";
+                    dot.style.boxShadow = "0 0 10px var(--accent-cyan)";
+                    text.innerText = "System Online";
+                    text.style.color = "var(--accent-cyan)";
+                } else if (status === "STALE_FEED") {
+                    dot.style.backgroundColor = "var(--accent-pink)";
+                    dot.style.boxShadow = "0 0 10px var(--accent-pink)";
+                    text.innerText = "Stale Feed Warning";
+                    text.style.color = "var(--accent-pink)";
+                } else {
+                    dot.style.backgroundColor = "var(--text-muted)";
+                    dot.style.boxShadow = "none";
+                    text.innerText = "Offline";
+                    text.style.color = "var(--text-muted)";
+                }
+                
+                lag.innerText = `Lag: ${storeHealth.lag_seconds || 0}s`;
+            } catch (e) {
+                console.error("Error fetching health", e);
+            }
+        }
+
+        let existingAnomalies = new Set();
+        
+        async function fetchAnomalies() {
+            try {
+                const res = await fetch(`${API_BASE}/stores/${STORE_ID}/anomalies`);
+                const data = await res.json();
+                
+                const list = document.getElementById('anomalies-list');
+                
+                if (!data || data.length === 0) {
+                    list.innerHTML = '<div class="no-anomalies">No active anomalies detected.</div>';
+                    existingAnomalies.clear();
+                    return;
+                }
+
+                const newIds = new Set(data.map(a => a.name));
+                const isDifferent = Array.from(newIds).some(x => !existingAnomalies.has(x)) || 
+                                  Array.from(existingAnomalies).some(x => !newIds.has(x));
+
+                if (isDifferent) {
+                    list.innerHTML = '';
+                    data.forEach(anomaly => {
+                        const card = document.createElement('div');
+                        card.className = `anomaly-card ${anomaly.severity === 'INFO' ? 'info' : ''}`;
+                        let snapshotHtml = '';
+                        if (anomaly.snapshot_base64) {
+                            snapshotHtml = `<img src="data:image/jpeg;base64,${anomaly.snapshot_base64}" style="width: 100%; border-radius: 8px; margin-top: 10px; border: 1px solid var(--accent-pink); box-shadow: 0 0 10px rgba(255, 42, 122, 0.3);">`;
+                        }
+
+                        card.innerHTML = `
+                            <div class="anomaly-title">${anomaly.name} [${anomaly.severity}]</div>
+                            <div class="anomaly-msg">${anomaly.message}</div>
+                            <div class="anomaly-action">Action: ${anomaly.suggested_action}</div>
+                            ${snapshotHtml}
+                        `;
+                        list.appendChild(card);
+                    });
+                    existingAnomalies = newIds;
+                }
+            } catch (e) {
+                console.error("Error fetching anomalies", e);
+            }
+        }
+
+        function poll() {
+            fetchMetrics();
+            fetchFunnel();
+            fetchHeatmap();
+            fetchHealth();
+            fetchAnomalies();
+        }
+
+        setInterval(poll, 1000);
+        poll();
+    </script>
+</body>
+</html>

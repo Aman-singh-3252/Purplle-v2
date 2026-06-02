@@ -1,0 +1,7 @@
+tracker_type: bytetrack # tracker type, ['bytetrack']
+track_high_thresh: 0.5 # threshold for the first association
+track_low_thresh: 0.1 # threshold for the second association
+new_track_thresh: 0.6 # threshold for initiating a new track
+track_buffer: 300 # buffer to keep lost tracks (frames)
+match_thresh: 0.8 # threshold for matching tracks
+fuse_score: True # whether to fuse confidence score with iou matching
